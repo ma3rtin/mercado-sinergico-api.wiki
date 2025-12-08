@@ -84,7 +84,7 @@ Permite al usuario sumarse a un paquete publicado comprando productos específic
 
 Lista todos los pedidos del usuario autenticado.
 
-**Endpoint:** `GET /api/pedidos/mis-paquetes`
+**Endpoint:** `GET /api/pedidos`
 
 **Autenticación:** Requerida
 
@@ -250,7 +250,7 @@ Cancela un pedido pendiente y devuelve los productos reservados al paquete.
 ✅ **200 OK**
 ```json
 {
-  "message": "Te has dado de baja del paquete exitosamente",
+ 
   "pedidoEliminado": {
     "id_pedido": 1,
     "usuarioId": 1,
@@ -273,6 +273,58 @@ Cancela un pedido pendiente y devuelve los productos reservados al paquete.
 }
 ```
 
+---
+### 5. Eliminar producto de un pedido
+ Elimina un producto del detalle del pedido y si era el único elimina todo el pedido. 
+
+**Endpoint:** `DELETE /api/pedidos/:pedidoId/producto/:productoId`
+
+**Autenticación:** Requerida
+**Respuestas:**
+
+✅ **200 OK**
+
+``` json
+{
+  "pedidoActualizado": { ... }
+}
+```
+
+Si el pedido queda vacío:
+
+``` json
+null
+```
+---
+### 6. Actualizar cantidad de un producto
+Cambia la cantidad en el detalle del pedido para un producto en específico, pudiendo aumentar o disminuir. 
+
+**Endpoint:** `PATCH /api/pedidos/:pedidoId/producto/:productoId`
+
+**Autenticación:** Requerida
+
+**Body:** Requerido
+
+``` json
+{
+  "cantidad": 3
+}
+```
+**Respuestas:**
+
+✅ **200 OK**
+
+``` json
+{
+  "pedidoActualizado": { ... }
+}
+```
+
+Si el pedido queda vacío:
+
+``` json
+null
+```
 ---
 
 ## Notas importantes
