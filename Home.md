@@ -1,1 +1,3 @@
-Welcome to the mercado-sinergico-api wiki!
+Esta sección está en proceso de construcción, podes ir a `Endpoints` para ver las posibles rutas de la API y sus respuestas.
+
+
