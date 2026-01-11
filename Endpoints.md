@@ -1029,10 +1029,7 @@ imagen: [archivo] (opcional)
 - Firebase Auth se usa como alternativa de autenticación
 - La dirección es opcional y puede agregarse después del registro
 
----
-
 # 📦 Productos
-
 Base URL: `/api/productos`
 
 ---
@@ -1040,7 +1037,6 @@ Base URL: `/api/productos`
 ## Endpoints
 
 ### 1. Listar productos
-
 Obtiene una lista paginada de productos.
 
 **Endpoint:** `GET /api/productos`
@@ -1071,8 +1067,9 @@ Obtiene una lista paginada de productos.
     "ancho": 7.1,
     "profundidad": 0.8,
     "peso": 0.17,
-    "stock": 50,
+    "stock": null,
     "plantillaId": 1,
+    "tipo": "SINERGICO",
     "createdAt": "2024-12-01T10:00:00.000Z",
     "updatedAt": "2024-12-01T10:00:00.000Z",
     "marca": {
@@ -1098,7 +1095,6 @@ Obtiene una lista paginada de productos.
 ---
 
 ### 2. Listar productos filtrados
-
 Endpoint especializado para búsquedas con paginación.
 
 **Endpoint:** `GET /api/productos/filtrados`
@@ -1119,7 +1115,6 @@ Endpoint especializado para búsquedas con paginación.
 ---
 
 ### 3. Obtener producto por ID
-
 Obtiene los detalles completos de un producto específico.
 
 **Endpoint:** `GET /api/productos/:id`
@@ -1140,6 +1135,8 @@ Obtiene los detalles completos de un producto específico.
     "descripcion": "Smartphone de Apple...",
     "precio": 1200.00,
     "imagen_url": "https://...",
+    "tipo": "SINERGICO",
+    "plantillaId": 1,
     "marca": {
       "nombre": "Apple"
     },
@@ -1150,7 +1147,21 @@ Obtiene los detalles completos de un producto específico.
       {
         "url": "https://..."
       }
-    ]
+    ],
+    "plantilla": {
+      "id": 1,
+      "nombre": "Plantilla Celular",
+      "caracteristicas": [
+        {
+          "id": 1,
+          "nombre": "Color",
+          "opciones": [
+            { "id": 1, "nombre": "Negro" },
+            { "id": 2, "nombre": "Blanco" }
+          ]
+        }
+      ]
+    }
   },
   "cantPaquetes": 3
 }
@@ -1166,7 +1177,6 @@ Obtiene los detalles completos de un producto específico.
 ---
 
 ### 4. Crear producto
-
 Crea un nuevo producto con imágenes.
 
 **Endpoint:** `POST /api/productos`
@@ -1186,8 +1196,10 @@ peso: 0.17 (opcional)
 altura: 14.7 (opcional)
 ancho: 7.1 (opcional)
 profundidad: 0.8 (opcional)
-stock: 100 (opcional)
-plantillaId: 1 (opcional)
+stock: 100 (opcional - solo si plantillaId es null)
+plantillaId: 1 (opcional - para productos con variantes)
+tipo: "SINERGICO" | "ENERGETICO" | "POR_DEFINIR" (opcional, default: POR_DEFINIR)
+opcionesDisponibles: {"1": [1,2,3], "2": [5,6]} (opcional - JSON string de características disponibles)
 icono: [archivo] (requerido - imagen principal)
 imagenes: [archivos] (opcional - hasta 5 imágenes adicionales)
 ```
@@ -1197,6 +1209,10 @@ imagenes: [archivos] (opcional - hasta 5 imágenes adicionales)
 - `precio`: Requerido, número positivo
 - `marca_id`: Requerido, debe existir
 - `categoria_id`: Requerido, debe existir
+- `tipo`: Opcional, debe ser SINERGICO, ENERGETICO o POR_DEFINIR
+- `stock`: Requerido si `plantillaId` es null, ignorado si tiene plantilla
+- `plantillaId`: Si se especifica, el producto tendrá variantes
+- `opcionesDisponibles`: Requerido si `plantillaId` está presente
 - `icono`: Requerido (imagen principal)
 - `imagenes`: Opcional, máximo 5 archivos
 
@@ -1212,6 +1228,8 @@ imagenes: [archivos] (opcional - hasta 5 imágenes adicionales)
   "imagen_url": "https://res.cloudinary.com/.../icono.jpg",
   "marca_id": 1,
   "categoria_id": 4,
+  "tipo": "SINERGICO",
+  "plantillaId": 1,
   "imagenes": [
     {
       "id": 20,
@@ -1244,7 +1262,6 @@ imagenes: [archivos] (opcional - hasta 5 imágenes adicionales)
 ---
 
 ### 5. Actualizar producto
-
 Actualiza un producto existente.
 
 **Endpoint:** `PUT /api/productos/:id`
@@ -1263,6 +1280,7 @@ Actualiza un producto existente.
   "id_producto": 1,
   "nombre": "iPhone 14 Actualizado",
   "precio": 1100,
+  "tipo": "ENERGETICO",
   "imagenes": [...]
 }
 ```
@@ -1270,8 +1288,7 @@ Actualiza un producto existente.
 ---
 
 ### 6. Eliminar producto
-
-Elimina un producto y todas sus relaciones.
+Elimina un producto y todas sus relaciones (variantes, imágenes, etc).
 
 **Endpoint:** `DELETE /api/productos/:id`
 
@@ -1296,8 +1313,7 @@ Elimina un producto y todas sus relaciones.
 ---
 
 ### 7. Duplicar producto
-
-Crea una copia de un producto existente.
+Crea una copia de un producto existente (incluyendo variantes si las tiene).
 
 **Endpoint:** `POST /api/productos/:id/duplicate`
 
@@ -1324,18 +1340,430 @@ Crea una copia de un producto existente.
 
 ---
 
+## 🎨 Endpoints de Variantes
+
+### 8. Obtener variantes de un producto
+Lista todas las variantes de un producto específico con sus opciones.
+
+**Endpoint:** `GET /api/productos/:id/variantes`
+
+**Autenticación:** No requerida
+
+**Parámetros de ruta:**
+- `id` (number): ID del producto
+
+**Respuestas:**
+
+✅ **200 OK**
+```json
+{
+  "producto": {
+    "id_producto": 1,
+    "nombre": "iPhone 14",
+    "tipo": "SINERGICO",
+    "plantillaId": 1
+  },
+  "variantes": [
+    {
+      "id": 1,
+      "sku": "IPH14-NEG-128-61-4",
+      "stockFisico": null,
+      "precioExtra": 0,
+      "activo": true,
+      "opciones": [
+        {
+          "caracteristica": "Color",
+          "opcion": "Negro"
+        },
+        {
+          "caracteristica": "Capacidad de almacenamiento",
+          "opcion": "128 GB"
+        },
+        {
+          "caracteristica": "Tamaño de pantalla",
+          "opcion": "6.1\""
+        },
+        {
+          "caracteristica": "Memoria RAM",
+          "opcion": "4 GB"
+        }
+      ]
+    }
+  ]
+}
+```
+
+❌ **404 Not Found**
+```json
+{
+  "error": "Producto no encontrado"
+}
+```
+
+---
+
+### 9. Generar variantes automáticamente
+Genera todas las combinaciones posibles de variantes según las opciones disponibles.
+
+**Endpoint:** `POST /api/productos/:id/generar-variantes`
+
+**Autenticación:** Requerida (Admin)
+
+**Parámetros de ruta:**
+- `id` (number): ID del producto
+
+**Body:**
+```json
+{
+  "opcionesDisponibles": {
+    "1": [1, 2, 3],
+    "2": [6, 7]
+  }
+}
+```
+
+**Donde:**
+- Las claves son IDs de características
+- Los valores son arrays de IDs de opciones disponibles
+
+**Validaciones:**
+- `opcionesDisponibles`: Requerido, debe ser un objeto con al menos una característica
+- El producto debe tener una plantilla asignada
+- No debe tener variantes previamente generadas
+
+**Respuestas:**
+
+✅ **201 Created**
+```json
+{
+  "mensaje": "Variantes generadas correctamente",
+  "cantidadGeneradas": 6,
+  "variantes": [
+    {
+      "id": 1,
+      "sku": "PROD-1-OPC-1-6",
+      "stockFisico": null,
+      "precioExtra": 0,
+      "activo": true,
+      "opciones": [...]
+    }
+  ]
+}
+```
+
+❌ **400 Bad Request**
+```json
+{
+  "error": "El producto ya tiene variantes generadas"
+}
+```
+
+❌ **404 Not Found**
+```json
+{
+  "error": "Producto no encontrado o sin plantilla"
+}
+```
+
+---
+
+### 10. Actualizar stock de variantes (bulk)
+Actualiza el stock de múltiples variantes de un producto ENERGÉTICO.
+
+**Endpoint:** `PATCH /api/productos/:id/variantes/stock`
+
+**Autenticación:** Requerida (Admin)
+
+**Parámetros de ruta:**
+- `id` (number): ID del producto
+
+**Body:**
+```json
+{
+  "variantes": [
+    {
+      "varianteId": 1,
+      "stockFisico": 100
+    },
+    {
+      "varianteId": 2,
+      "stockFisico": 50
+    }
+  ]
+}
+```
+
+**Validaciones:**
+- `variantes`: Requerido, array con al menos una variante
+- `varianteId`: Requerido en cada elemento
+- `stockFisico`: Requerido, número mayor o igual a 0
+- El producto debe ser de tipo ENERGETICO
+
+**Respuestas:**
+
+✅ **200 OK**
+```json
+{
+  "mensaje": "Stock actualizado correctamente",
+  "variantesActualizadas": [
+    {
+      "id": 1,
+      "sku": "IPH14-NEG-128",
+      "stockFisico": 100
+    },
+    {
+      "id": 2,
+      "sku": "IPH14-BLA-256",
+      "stockFisico": 50
+    }
+  ]
+}
+```
+
+❌ **400 Bad Request**
+```json
+{
+  "error": "Solo productos ENERGETICO pueden tener stock físico"
+}
+```
+
+---
+
+### 11. Obtener stock global del producto
+Calcula el stock total disponible sumando todas las variantes.
+
+**Endpoint:** `GET /api/productos/:id/stock`
+
+**Autenticación:** No requerida
+
+**Parámetros de ruta:**
+- `id` (number): ID del producto
+
+**Respuestas:**
+
+✅ **200 OK** - Producto ENERGETICO con variantes
+```json
+{
+  "productoId": 1,
+  "tipo": "ENERGETICO",
+  "tieneVariantes": true,
+  "stockGlobal": 150,
+  "detalleVariantes": [
+    {
+      "varianteId": 1,
+      "sku": "IPH14-NEG-128",
+      "stockFisico": 100,
+      "opciones": "Negro, 128 GB"
+    },
+    {
+      "varianteId": 2,
+      "sku": "IPH14-BLA-256",
+      "stockFisico": 50,
+      "opciones": "Blanco, 256 GB"
+    }
+  ]
+}
+```
+
+✅ **200 OK** - Producto SINERGICO
+```json
+{
+  "productoId": 3,
+  "tipo": "SINERGICO",
+  "tieneVariantes": true,
+  "stockGlobal": null,
+  "mensaje": "Producto bajo pedido sin límite de stock"
+}
+```
+
+✅ **200 OK** - Producto sin variantes
+```json
+{
+  "productoId": 5,
+  "tipo": "ENERGETICO",
+  "tieneVariantes": false,
+  "stockGlobal": 75,
+  "stockDirecto": 75
+}
+```
+
+---
+
+### 12. Actualizar una variante específica
+Modifica los datos de una variante individual.
+
+**Endpoint:** `PATCH /api/productos/variantes/:id`
+
+**Autenticación:** Requerida (Admin)
+
+**Parámetros de ruta:**
+- `id` (number): ID de la variante
+
+**Body:**
+```json
+{
+  "sku": "IPH14-NEG-128-V2",
+  "precioExtra": 50.00,
+  "stockFisico": 120,
+  "activo": true
+}
+```
+
+**Validaciones:**
+- Todos los campos son opcionales
+- `sku`: Si se proporciona, debe ser único
+- `precioExtra`: Número (puede ser negativo)
+- `stockFisico`: Número >= 0 o null (solo para ENERGETICO)
+- `activo`: Boolean
+
+**Respuestas:**
+
+✅ **200 OK**
+```json
+{
+  "id": 1,
+  "sku": "IPH14-NEG-128-V2",
+  "stockFisico": 120,
+  "precioExtra": 50.00,
+  "activo": true,
+  "productoId": 1,
+  "opciones": [...]
+}
+```
+
+❌ **400 Bad Request**
+```json
+{
+  "error": "El SKU ya existe"
+}
+```
+
+❌ **404 Not Found**
+```json
+{
+  "error": "Variante no encontrada"
+}
+```
+
+---
+
+### 13. Eliminar una variante
+Elimina una variante específica del producto.
+
+**Endpoint:** `DELETE /api/productos/variantes/:id`
+
+**Autenticación:** Requerida (Admin)
+
+**Parámetros de ruta:**
+- `id` (number): ID de la variante
+
+**Respuestas:**
+
+✅ **200 OK**
+```json
+{
+  "message": "Variante eliminada correctamente"
+}
+```
+
+❌ **400 Bad Request**
+```json
+{
+  "error": "No se puede eliminar la última variante del producto"
+}
+```
+
+❌ **404 Not Found**
+```json
+{
+  "error": "Variante no encontrada"
+}
+```
+
+---
+
+## 📝 Tipos de Producto
+
+| Tipo | Descripción | Stock |
+|------|-------------|-------|
+| `SINERGICO` | Producto bajo pedido | `null` (sin límite) |
+| `ENERGETICO` | Producto con stock físico | Número >= 0 |
+| `POR_DEFINIR` | Tipo aún no definido | Variable |
+
+**Reglas importantes:**
+- Productos **SINERGICO**: `stockFisico` debe ser `null` en todas sus variantes
+- Productos **ENERGETICO**: `stockFisico` debe ser un número >= 0
+- Productos **sin variantes**: Usan el campo `stock` del modelo Producto
+- Productos **con variantes**: El stock se gestiona en cada variante
+
+---
+
+## 🎯 Flujo de trabajo con variantes
+
+### Crear producto con variantes:
+
+1. **Crear producto base**
+   ```
+   POST /api/productos
+   - Especificar plantillaId
+   - Indicar tipo (SINERGICO/ENERGETICO)
+   - Incluir opcionesDisponibles
+   ```
+
+2. **Generar variantes automáticamente**
+   ```
+   POST /api/productos/:id/generar-variantes
+   - Se crean todas las combinaciones
+   ```
+
+3. **Actualizar stock (solo ENERGETICO)**
+   ```
+   PATCH /api/productos/:id/variantes/stock
+   - Asignar stock a cada variante
+   ```
+
+4. **Ajustes individuales (opcional)**
+   ```
+   PATCH /api/productos/variantes/:id
+   - Modificar SKU, precio extra, etc.
+   ```
+
+### Consultar disponibilidad:
+
+```
+GET /api/productos/:id/stock
+- Ver stock total y por variante
+```
+
+### Gestionar variantes:
+
+```
+GET /api/productos/:id/variantes
+- Listar todas las variantes con opciones
+
+PATCH /api/productos/variantes/:id
+- Actualizar variante individual
+
+DELETE /api/productos/variantes/:id
+- Eliminar variante específica
+```
+
+---
+
 ## Notas importantes
 
 - Las imágenes se suben a Cloudinary automáticamente
-- Al eliminar un producto, se eliminan en cascada sus imágenes y relaciones con paquetes
+- Al eliminar un producto, se eliminan en cascada sus imágenes, variantes y relaciones
 - El producto duplicado se crea con el sufijo "(Copia)" en el nombre
 - Los formatos de imagen aceptados: JPG, PNG, WEBP
 - Tamaño máximo por imagen: 10MB
+- Las variantes solo aplican a productos con `plantillaId` asignado
+- El SKU se genera automáticamente pero puede modificarse
+- El precio final de una variante es: `producto.precio + variante.precioExtra`
 
 ---
 
 # 📦 Pedidos
-
 Base URL: `/api/pedidos`
 
 Todos los endpoints requieren autenticación (`authMiddleware`).
@@ -1345,7 +1773,6 @@ Todos los endpoints requieren autenticación (`authMiddleware`).
 ## Endpoints
 
 ### 1. Sumarse a un paquete (Crear pedido)
-
 Permite al usuario sumarse a un paquete publicado comprando productos específicos.
 
 **Endpoint:** `POST /api/pedidos/:paqueteId`
@@ -1359,12 +1786,14 @@ Permite al usuario sumarse a un paquete publicado comprando productos específic
 ```json
 {
   "productoId": 1,
+  "varianteId": 3,
   "cantidad": 2
 }
 ```
 
 **Validaciones:**
 - `productoId`: Requerido, debe ser un número entero positivo
+- `varianteId`: Opcional, requerido si el producto tiene variantes
 - `cantidad`: Requerido, debe ser un número entero positivo
 
 **Respuestas:**
@@ -1376,7 +1805,7 @@ Permite al usuario sumarse a un paquete publicado comprando productos específic
   "usuarioId": 1,
   "paquetePublicadoId": 1,
   "estadoId": 1,
-  "monto_total": 1080.00,
+  "monto_total": 1250.00,
   "descuento_aplicado": 10.0,
   "fecha": "2024-12-02T10:30:00.000Z",
   "createdAt": "2024-12-02T10:30:00.000Z",
@@ -1386,14 +1815,30 @@ Permite al usuario sumarse a un paquete publicado comprando productos específic
       "id": 1,
       "pedidoId": 1,
       "productoId": 1,
+      "varianteId": 3,
       "cantidad": 2,
-      "precio_unitario": 540.00,
-      "subtotal": 1080.00,
+      "precio_unitario": 625.00,
+      "subtotal": 1250.00,
       "producto": {
         "id_producto": 1,
         "nombre": "iPhone 14",
         "precio": 1200.00,
         "imagen_url": "..."
+      },
+      "variante": {
+        "id": 3,
+        "sku": "IPH14-BLA-128",
+        "precioExtra": 0,
+        "opciones": [
+          {
+            "caracteristica": "Color",
+            "opcion": "Blanco"
+          },
+          {
+            "caracteristica": "Almacenamiento",
+            "opcion": "128 GB"
+          }
+        ]
       }
     }
   ]
@@ -1410,14 +1855,20 @@ Permite al usuario sumarse a un paquete publicado comprando productos específic
 ❌ **400 Bad Request** - Validaciones fallidas
 ```json
 {
-  "error": "El producto no pertenece a este paquete"
+  "error": "El producto requiere seleccionar una variante"
+}
+```
+
+❌ **400 Bad Request** - Variante no disponible
+```json
+{
+  "error": "La variante seleccionada no está disponible en este paquete"
 }
 ```
 
 ---
 
 ### 2. Obtener mis pedidos
-
 Lista todos los pedidos del usuario autenticado.
 
 **Endpoint:** `GET /api/pedidos/mis-paquetes`
@@ -1434,7 +1885,7 @@ Lista todos los pedidos del usuario autenticado.
     "usuarioId": 1,
     "paquetePublicadoId": 1,
     "estadoId": 2,
-    "monto_total": 1080.00,
+    "monto_total": 1250.00,
     "descuento_aplicado": 10.0,
     "fecha": "2024-12-01T10:30:00.000Z",
     "estado": {
@@ -1465,14 +1916,23 @@ Lista todos los pedidos del usuario autenticado.
       {
         "id": 1,
         "cantidad": 1,
-        "precio_unitario": 1080.00,
-        "subtotal": 1080.00,
+        "precio_unitario": 1250.00,
+        "subtotal": 1250.00,
         "producto": {
           "nombre": "iPhone 14",
           "imagen_url": "...",
           "marca": {
             "nombre": "Apple"
           }
+        },
+        "variante": {
+          "sku": "IPH14-BLA-128",
+          "opciones": [
+            {
+              "caracteristica": "Color",
+              "opcion": "Blanco"
+            }
+          ]
         }
       }
     ]
@@ -1483,7 +1943,6 @@ Lista todos los pedidos del usuario autenticado.
 ---
 
 ### 3. Obtener pedido por ID
-
 Obtiene los detalles completos de un pedido específico.
 
 **Endpoint:** `GET /api/pedidos/:id`
@@ -1500,7 +1959,7 @@ Obtiene los detalles completos de un pedido específico.
 {
   "id_pedido": 1,
   "usuarioId": 1,
-  "monto_total": 1080.00,
+  "monto_total": 1250.00,
   "descuento_aplicado": 10.0,
   "fecha": "2024-12-01T10:30:00.000Z",
   "usuario": {
@@ -1531,8 +1990,8 @@ Obtiene los detalles completos de un pedido específico.
   "detalles": [
     {
       "cantidad": 1,
-      "precio_unitario": 1080.00,
-      "subtotal": 1080.00,
+      "precio_unitario": 1250.00,
+      "subtotal": 1250.00,
       "producto": {
         "nombre": "iPhone 14",
         "descripcion": "...",
@@ -1546,6 +2005,21 @@ Obtiene los detalles completos de un pedido específico.
         "imagenes": [
           {
             "url": "..."
+          }
+        ]
+      },
+      "variante": {
+        "id": 3,
+        "sku": "IPH14-BLA-128",
+        "precioExtra": 50,
+        "opciones": [
+          {
+            "caracteristica": "Color",
+            "opcion": "Blanco"
+          },
+          {
+            "caracteristica": "Almacenamiento",
+            "opcion": "128 GB"
           }
         ]
       }
@@ -1571,7 +2045,6 @@ Obtiene los detalles completos de un pedido específico.
 ---
 
 ### 4. Actualizar cantidad de un producto
-
 Cambia la cantidad de un producto específico en el pedido.
 
 **Endpoint:** `PATCH /api/pedidos/:pedidoId/producto/:productoId`
@@ -1582,6 +2055,9 @@ Cambia la cantidad de un producto específico en el pedido.
 - `pedidoId` (number): ID del pedido
 - `productoId` (number): ID del producto
 
+**Query Parameters (opcional):**
+- `varianteId` (number): ID de la variante si el producto tiene variantes
+
 **Body:**
 ```json
 {
@@ -1591,6 +2067,7 @@ Cambia la cantidad de un producto específico en el pedido.
 
 **Validaciones:**
 - `cantidad`: Requerido, número entero mínimo 1
+- Si el producto tiene variantes, se debe especificar `varianteId`
 
 **Respuestas:**
 
@@ -1598,13 +2075,14 @@ Cambia la cantidad de un producto específico en el pedido.
 ```json
 {
   "id_pedido": 1,
-  "monto_total": 3240.00,
+  "monto_total": 3750.00,
   "detalles": [
     {
       "productoId": 1,
+      "varianteId": 3,
       "cantidad": 3,
-      "precio_unitario": 1080.00,
-      "subtotal": 3240.00
+      "precio_unitario": 1250.00,
+      "subtotal": 3750.00
     }
   ]
 }
@@ -1620,14 +2098,13 @@ Cambia la cantidad de un producto específico en el pedido.
 ❌ **400 Bad Request**
 ```json
 {
-  "error": "Stock insuficiente"
+  "error": "Stock insuficiente para la variante seleccionada"
 }
 ```
 
 ---
 
 ### 5. Eliminar producto de un pedido
-
 Elimina un producto del pedido. Si era el único producto, elimina el pedido completo.
 
 **Endpoint:** `DELETE /api/pedidos/:pedidoId/producto/:productoId`
@@ -1638,13 +2115,16 @@ Elimina un producto del pedido. Si era el único producto, elimina el pedido com
 - `pedidoId` (number): ID del pedido
 - `productoId` (number): ID del producto
 
+**Query Parameters (opcional):**
+- `varianteId` (number): ID de la variante si el producto tiene variantes
+
 **Respuestas:**
 
 ✅ **200 OK** - Pedido actualizado
 ```json
 {
   "id_pedido": 1,
-  "monto_total": 1080.00,
+  "monto_total": 1250.00,
   "detalles": [...]
 }
 ```
@@ -1664,7 +2144,6 @@ null
 ---
 
 ### 6. Bajarse de un paquete (Cancelar pedido)
-
 Cancela un pedido pendiente y libera los productos reservados.
 
 **Endpoint:** `GET /api/pedidos/bajarse/:paqueteId`
@@ -1704,13 +2183,16 @@ Cancela un pedido pendiente y libera los productos reservados.
 
 ---
 
-## Notas importantes
+## Notas importantes sobre pedidos con variantes
 
+- Al sumarse a un paquete, si el producto tiene variantes, **es obligatorio** especificar `varianteId`
+- Solo se pueden seleccionar variantes que estén disponibles en el paquete (`DisponibilidadVariantePaquete`)
+- El precio final se calcula: `(producto.precio + variante.precioExtra) * cantidad - descuento`
+- Para productos ENERGETICO, se valida que haya stock suficiente en la variante seleccionada
+- Para productos SINERGICO, no hay límite de stock (bajo pedido)
+- Al modificar/eliminar productos, se debe especificar tanto `productoId` como `varianteId` si aplica
 - Solo se pueden cancelar/modificar pedidos en estado "Pendiente" (estadoId: 1)
-- Al sumarse a un paquete, NO se descuenta stock (se reserva al pagar)
-- Si ya existe un pedido pendiente, se actualiza en lugar de crear uno nuevo
-- El descuento se aplica según el configurado en el paquete publicado
-- Al eliminar un producto o bajarse, se liberan los productos reservados del paquete
+- Al bajarse de un paquete, se liberan las reservas de todas las variantes del pedido
 
 ---
 
@@ -1724,3 +2206,183 @@ Cancela un pedido pendiente y libera los productos reservados.
 | 4  | Enviado | Pedido en camino |
 | 5  | Entregado | Pedido recibido por el cliente |
 | 6  | Cancelado | Pedido cancelado |
+
+---
+
+## Ejemplos de uso completos
+
+### Ejemplo 1: Crear producto con variantes tipo SINERGICO
+
+```javascript
+// 1. Crear producto base
+const formData = new FormData();
+formData.append('nombre', 'iPhone 15 Pro');
+formData.append('descripcion', 'Último modelo de Apple');
+formData.append('precio', '1500');
+formData.append('marca_id', '1');
+formData.append('categoria_id', '4');
+formData.append('plantillaId', '1');
+formData.append('tipo', 'SINERGICO');
+formData.append('opcionesDisponibles', JSON.stringify({
+  "1": [1, 2, 3],      // Color: Negro, Blanco, Azul
+  "2": [6, 7, 8]       // Almacenamiento: 128GB, 256GB, 512GB
+}));
+formData.append('icono', imagenFile);
+
+const response = await fetch('/api/productos', {
+  method: 'POST',
+  body: formData,
+  headers: { 'Authorization': `Bearer ${token}` }
+});
+
+const producto = await response.json();
+// producto.id_producto = 10
+
+// 2. Generar variantes automáticamente
+await fetch(`/api/productos/10/generar-variantes`, {
+  method: 'POST',
+  headers: { 
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  },
+  body: JSON.stringify({
+    opcionesDisponibles: {
+      "1": [1, 2, 3],
+      "2": [6, 7, 8]
+    }
+  })
+});
+// Se generan 9 variantes (3 colores × 3 almacenamientos)
+
+// 3. Consultar variantes generadas
+const variantes = await fetch(`/api/productos/10/variantes`);
+```
+
+### Ejemplo 2: Producto ENERGETICO con stock
+
+```javascript
+// 1. Crear producto
+const formData = new FormData();
+formData.append('nombre', 'Samsung Galaxy S24');
+formData.append('precio', '1100');
+formData.append('tipo', 'ENERGETICO');
+formData.append('plantillaId', '1');
+// ... otros campos
+
+const response = await fetch('/api/productos', {
+  method: 'POST',
+  body: formData
+});
+
+const producto = await response.json();
+
+// 2. Generar variantes
+await fetch(`/api/productos/${producto.id_producto}/generar-variantes`, {
+  method: 'POST',
+  body: JSON.stringify({
+    opcionesDisponibles: {
+      "1": [1, 2],     // 2 colores
+      "2": [6, 7]      // 2 capacidades
+    }
+  })
+});
+
+// 3. Asignar stock a las variantes
+await fetch(`/api/productos/${producto.id_producto}/variantes/stock`, {
+  method: 'PATCH',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    variantes: [
+      { varianteId: 1, stockFisico: 100 },
+      { varianteId: 2, stockFisico: 75 },
+      { varianteId: 3, stockFisico: 50 },
+      { varianteId: 4, stockFisico: 25 }
+    ]
+  })
+});
+
+// 4. Consultar stock total
+const stock = await fetch(`/api/productos/${producto.id_producto}/stock`);
+// stockGlobal: 250 (100 + 75 + 50 + 25)
+```
+
+### Ejemplo 3: Comprar producto con variante
+
+```javascript
+// 1. Listar variantes disponibles en el paquete
+const paquete = await fetch(`/api/paquetes/1`);
+// paquete.productos[0].variantes = [...]
+
+// 2. Crear pedido seleccionando variante
+const pedido = await fetch('/api/pedidos/1', {
+  method: 'POST',
+  headers: { 
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  },
+  body: JSON.stringify({
+    productoId: 1,
+    varianteId: 3,  // Variante: Blanco, 256GB
+    cantidad: 2
+  })
+});
+
+// 3. Modificar cantidad
+await fetch('/api/pedidos/1/producto/1?varianteId=3', {
+  method: 'PATCH',
+  body: JSON.stringify({ cantidad: 5 })
+});
+
+// 4. Ver pedido con detalles de variante
+const detalle = await fetch('/api/pedidos/1');
+// detalle.detalles[0].variante = { sku: "...", opciones: [...] }
+```
+
+### Ejemplo 4: Actualizar variante individual
+
+```javascript
+// Modificar SKU y precio extra de una variante
+await fetch('/api/productos/variantes/5', {
+  method: 'PATCH',
+  headers: { 
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  },
+  body: JSON.stringify({
+    sku: 'IPH15-BLUE-512-CUSTOM',
+    precioExtra: 100,
+    stockFisico: 200,
+    activo: true
+  })
+});
+```
+
+---
+
+## Consideraciones de diseño
+
+### Gestión de stock
+- **SINERGICO**: Las variantes tienen `stockFisico: null`, indicando que no hay límite
+- **ENERGETICO**: Cada variante gestiona su propio stock físico independientemente
+- El stock total del producto es la suma de todas sus variantes activas
+
+### Precio de variantes
+- El precio base se define en el producto
+- Cada variante puede tener un `precioExtra` (positivo o negativo)
+- Precio final = `producto.precio + variante.precioExtra`
+- El descuento del paquete se aplica sobre el precio final
+
+### Disponibilidad en paquetes
+- No todas las variantes de un producto están disponibles en todos los paquetes
+- La tabla `DisponibilidadVariantePaquete` controla qué variantes están disponibles
+- Al crear un pedido, se valida que la variante esté disponible en ese paquete
+
+### SKU automático
+- Se genera automáticamente al crear la variante
+- Formato: `PROD-{productoId}-OPC-{opcion1}-{opcion2}-...`
+- Puede personalizarse posteriormente con PATCH
+
+### Performance
+- Las consultas de variantes incluyen las opciones en una sola query
+- El stock global se calcula de forma eficiente sumando en la base de datos
+- Las variantes inactivas no se cuentan en el stock global
