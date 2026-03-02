@@ -11,6 +11,7 @@
 - [Plantillas](#-plantillas)
 - [Marcas](#-marcas)
 - [Categorías](#-categorías)
+- [Admin](#-admin)
 - [Pagos](#-pagos)
 
 ---
@@ -227,7 +228,13 @@ Obtiene lista paginada de productos.
 ]
 ```
 
-### 2. Obtener producto por ID
+### 2. Listar productos filtrados
+Obtiene lista de productos filtrados según parámetros específicos.
+
+**Endpoint:** `GET /api/productos/filtrados`
+**Query Params:** Diversos filtros.
+
+### 3. Obtener producto por ID
 **Endpoint:** `GET /api/productos/:id`
 
 **Respuestas:**
@@ -263,7 +270,7 @@ Obtiene lista paginada de productos.
 }
 ```
 
-### 3. Crear producto
+### 4. Crear producto
 **Endpoint:** `POST /api/productos`
 **Autenticación:** Requerida (Admin)
 **Content-Type:** `multipart/form-data`
@@ -294,52 +301,43 @@ Obtiene lista paginada de productos.
 }
 ```
 
-### 4. Actualizar producto
+### 5. Actualizar producto
 **Endpoint:** `PUT /api/productos/:id`
 **Autenticación:** Requerida (Admin)
 **Content-Type:** `multipart/form-data`
 
 **Body:** Mismo que Crear Producto (campos opcionales).
 
-**Respuestas:**
-
-✅ **200 OK**
-```json
-{
-  "id_producto": 5,
-  "nombre": "iPhone 16 Pro",
-  // ... campos actualizados
-}
-```
-
-### 5. Eliminar producto
+### 6. Eliminar producto
 **Endpoint:** `DELETE /api/productos/:id`
 **Autenticación:** Requerida (Admin)
 
-**Respuestas:**
-
-✅ **200 OK**
-```json
-{
-  "message": "Product deleted successfully",
-  "deleted": { "id_producto": 5, "nombre": "iPhone 16 Pro" }
-}
-```
-
-### 6. Duplicar producto
+### 7. Duplicar producto
 **Endpoint:** `POST /api/productos/:id/duplicate`
 **Autenticación:** Requerida (Admin)
 
-**Respuestas:**
+### 8. Obtener variantes de un producto
+**Endpoint:** `GET /api/productos/:id/variantes`
 
+**Respuestas:**
 ✅ **200 OK**
 ```json
-{
-  "message": "Product duplicated successfully"
-}
+[
+  {
+    "id": 1,
+    "sku": "IPH-16-ROJO-128",
+    "stockFisico": 10,
+    "precioExtra": null,
+    "activo": true,
+    "opciones": [
+       { "id": 1, "nombre": "Rojo" },
+       { "id": 5, "nombre": "128GB" }
+    ]
+  }
+]
 ```
 
-### 7. Generar Variantes
+### 9. Generar Variantes
 **Endpoint:** `POST /api/productos/:id/generar-variantes`
 **Autenticación:** Requerida (Admin)
 
@@ -352,11 +350,110 @@ Obtiene lista paginada de productos.
   }
 }
 ```
+*(Límite de 200 combinaciones a la vez)*
 
 **Respuestas:**
-
 ✅ **201 Created**
-(Sin cuerpo de respuesta explícita, ver estado)
+```json
+{
+  "message": "4 variantes generadas correctamente"
+}
+```
+
+### 10. Actualizar stock masivo de variantes
+**Endpoint:** `PATCH /api/productos/:id/variantes/stock`
+**Autenticación:** Requerida (Admin)
+
+**Body:**
+```json
+{
+  "variantes": [
+    { "id": 1, "stockFisico": 10 },
+    { "id": 2, "stockFisico": null }
+  ]
+}
+```
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{
+  "message": "Stock actualizado correctamente"
+}
+```
+
+### 11. Actualizar atributos masivamente (Bulk Update)
+**Endpoint:** `PATCH /api/productos/:id/variantes/bulk`
+**Autenticación:** Requerida (Admin)
+
+**Body:**
+```json
+{
+  "variantes": [
+    {
+      "id": 1,
+      "sku": "NUEVO-SKU",
+      "stockFisico": 15,
+      "precioExtra": 1500,
+      "activo": true
+    }
+  ]
+}
+```
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{
+   "message": "Se actualizaron exitosamente 1 variantes."
+}
+```
+
+### 12. Obtener stock global de un producto
+**Endpoint:** `GET /api/productos/:id/stock`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{
+  "stockTotal": 150
+}
+```
+
+### 13. Actualizar una variante individual
+**Endpoint:** `PATCH /api/productos/variantes/:id`
+**Content-Type:** `multipart/form-data`
+
+**Body:**
+- `sku` (opc)
+- `stockFisico` (opc)
+- `precioExtra` (opc)
+- `activo` (opc, 'true'/'false')
+- `imagen` [Archivo opcional]
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{
+  "id": 1,
+  "sku": "NUEVO-SKU",
+  "stockFisico": 15,
+  "precioExtra": 1500,
+  "activo": true,
+  "imagenUrl": "https://..."
+}
+```
+
+### 14. Eliminar una variante
+**Endpoint:** `DELETE /api/productos/variantes/:id`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{
+  "message": "Variante eliminada correctamente"
+}
+```
 
 ---
 
@@ -384,7 +481,25 @@ Gestión de plantillas de paquetes (admin).
 ]
 ```
 
-### 2. Crear paquete base
+### 2. Obtener paquete base por ID
+**Endpoint:** `GET /api/paquetes-base/:id`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{
+  "id_paquete_base": 1,
+  "nombre": "Pack Verano",
+  "descripcion": "Ideal para la playa",
+  "categoria": { "id": 1, "nombre": "Bebidas" },
+  "marca": { "id": 2, "nombre": "Coca Cola" },
+  "productos": [
+    { "producto": { "nombre": "Gaseosa" } }
+  ]
+}
+```
+
+### 3. Crear paquete base
 **Endpoint:** `POST /api/paquetes-base`
 **Autenticación:** Requerida (Admin)
 **Content-Type:** `multipart/form-data`
@@ -403,11 +518,26 @@ Gestión de plantillas de paquetes (admin).
 {
   "id_paquete_base": 2,
   "nombre": "Pack Invierno",
-  "imagen_url": "https://..."
+  "imagen_url": "https://...",
+  "descripcion": "Ideal para el frio"
 }
 ```
 
-### 3. Agregar productos a paquete
+### 4. Actualizar paquete base
+**Endpoint:** `PUT /api/paquetes-base/:id`
+**Autenticación:** Requerida (Admin)
+
+**Respuestas:**
+✅ **200 OK** (Retorna el paquete actualizado)
+
+### 5. Eliminar paquete base
+**Endpoint:** `DELETE /api/paquetes-base/:id`
+**Autenticación:** Requerida (Admin)
+
+**Respuestas:**
+✅ **200 OK** (Retorna el paquete borrado)
+
+### 6. Agregar productos a paquete
 **Endpoint:** `POST /api/paquetes-base/agregar-productos`
 **Autenticación:** Requerida (Admin)
 
@@ -421,6 +551,18 @@ Gestión de plantillas de paquetes (admin).
 
 **Respuestas:**
 ✅ **200 OK** (Retorna el paquete actualizado)
+
+### 7. Obtener productos de un paquete base
+**Endpoint:** `GET /api/paquetes-base/:id/productos`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+[
+  { "id_producto": 4, "nombre": "Producto 4", "precio": 100 },
+  { "id_producto": 5, "nombre": "Producto 5", "precio": 200 }
+]
+```
 
 ---
 
@@ -442,12 +584,47 @@ Base URL: `/api/paquetes-publicados`
     "precio": 5000,
     "descuento": 10,
     "estado": { "nombre": "Activo" },
-    "paqueteBase": { "nombre": "Pack Verano" }
+    "paqueteBase": { "nombre": "Pack Verano", "imagen_url": "https://..." }
   }
 ]
 ```
 
-### 2. Obtener por ID
+### 2. Obtener paquetes por cerrarse
+**Endpoint:** `GET /api/paquetes-publicados/por-cerrarse`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+[
+  {
+     "id_paquete_publicado": 2,
+     "fecha_cierre": "2024-12-01T00:00:00.000Z",
+     "paqueteBase": { "nombre": "Pack Navidad" }
+  }
+]
+```
+
+### 3. Obtener paquetes relacionados
+**Endpoint:** `GET /api/paquetes-publicados/relacionados/:id`
+
+**Respuestas:**
+✅ **200 OK** (Igual al listado de paquetes publicados)
+
+### 4. Obtener paquetes por zona
+**Endpoint:** `GET /api/paquetes-publicados/zona`
+**Query Params:** `localidadId` (Opcional, si no envías token ni localidad devuelve error)
+*(Opcionalmente autenticado para tomar la zona del usuario)*
+
+**Respuestas:**
+✅ **200 OK** (Igual al listado de paquetes publicados de esa localidad/zona)
+
+### 5. Obtener paquetes por ID de producto
+**Endpoint:** `GET /api/paquetes-publicados/producto/:id`
+
+**Respuestas:**
+✅ **200 OK** (Igual al listado de paquetes publicados que contengan el producto)
+
+### 6. Obtener por ID
 **Endpoint:** `GET /api/paquetes-publicados/:id`
 
 **Respuestas:**
@@ -455,7 +632,9 @@ Base URL: `/api/paquetes-publicados`
 ```json
 {
   "id_paquete_publicado": 1,
+  "precio": 5000,
   "paqueteBase": {
+    "nombre": "Pack Verano",
     "productos": [
       {
         "producto": {
@@ -467,6 +646,39 @@ Base URL: `/api/paquetes-publicados`
   }
 }
 ```
+
+### 7. Crear paquete publicado
+**Endpoint:** `POST /api/paquetes-publicados`
+**Autenticación:** Requerida (Admin)
+
+**Respuestas:**
+✅ **201 Created** 
+```json
+{
+  "id_paquete_publicado": 2,
+  "paqueteBaseId": 1,
+  "precio": 6000,
+  "descuento": 5
+}
+```
+
+### 8. Actualizar paquete publicado
+**Endpoint:** `PUT /api/paquetes-publicados/:id`
+**Autenticación:** Requerida (Admin)
+
+**Respuestas:**
+✅ **200 OK** (Retorna el paquete publicado actualizado)
+
+### 9. Eliminar paquete publicado
+**Endpoint:** `DELETE /api/paquetes-publicados/:id`
+**Autenticación:** Requerida (Admin)
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{ "message": "Paquete eliminado" }
+```
+
 ---
 
 # 🛒 Pedidos
@@ -495,7 +707,13 @@ Requiere Autenticación.
 ]
 ```
 
-### 2. Crear pedido (Sumarse a paquete)
+### 2. Obtener pedido por ID
+**Endpoint:** `GET /api/pedidos/:id`
+
+**Respuestas:**
+✅ **200 OK** (Objeto completo del pedido con detalles y pago asociado si existe)
+
+### 3. Crear pedido (Sumarse a paquete)
 **Endpoint:** `POST /api/pedidos/:paqueteId`
 
 **Body:**
@@ -515,7 +733,25 @@ Requiere Autenticación.
 }
 ```
 
-### 3. Actualizar cantidad
+### 4. Bajarse de un paquete
+**Endpoint:** `DELETE /api/pedidos/:paqueteId/bajarse`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{ "ok": true }
+```
+
+### 5. Eliminar un producto del pedido
+**Endpoint:** `DELETE /api/pedidos/:pedidoId/detalle/:detalleId`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{ "ok": true }
+```
+
+### 6. Actualizar cantidad de un producto
 **Endpoint:** `PATCH /api/pedidos/:pedidoId/detalle/:detalleId/cantidad`
 
 **Body:**
@@ -529,7 +765,7 @@ Requiere Autenticación.
 { "ok": true }
 ```
 
-### 4. Iniciar Checkout (Pago)
+### 7. Iniciar Checkout (Pago)
 **Endpoint:** `POST /api/pedidos/:pedidoId/checkout`
 
 **Respuestas:**
@@ -565,6 +801,84 @@ Base URL: `/api/zonas`
 ]
 ```
 
+### 2. Obtener zona por ID
+**Endpoint:** `GET /api/zonas/:id`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{
+   "id": 1,
+   "nombre": "Zona Norte"
+}
+```
+
+### 3. Crear zona
+**Endpoint:** `POST /api/zonas`
+**Autenticación:** Requerida (Admin)
+
+**Body:**
+```json
+{
+  "nombre": "Zona Norte",
+  "localidades": [1, 2, 3]
+}
+```
+
+**Respuestas:**
+✅ **201 Created**
+```json
+{
+   "id": 2,
+   "nombre": "Zona Sur"
+}
+```
+
+### 4. Actualizar zona
+**Endpoint:** `PUT /api/zonas/:id`
+**Autenticación:** Requerida (Admin)
+
+**Respuestas:**
+✅ **200 OK** (Retorna la zona actualizada)
+
+### 5. Eliminar zona
+**Endpoint:** `DELETE /api/zonas/:id`
+**Autenticación:** Requerida (Admin)
+
+**Respuestas:**
+✅ **204 No Content**
+
+### 6. Rutas de localidades de una zona
+**Endpoint:** Subrutas bajo `/api/zonas/:id/localidades`
+
+---
+
+# 🏙️ Localidades
+
+Base URL: `/api/localidades`
+
+## Endpoints
+
+### 1. Listar todas las localidades
+**Endpoint:** `GET /api/localidades`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+[
+  {
+    "id_localidad": 1,
+    "nombre": "CABA",
+    "codigo_postal": "1000"
+  },
+  {
+    "id_localidad": 2,
+    "nombre": "Vicente López",
+    "codigo_postal": "1638"
+  }
+]
+```
+
 ---
 
 # 📋 Plantillas
@@ -574,7 +888,34 @@ Base URL: `/api/plantillas`
 ## Endpoints
 **Nota:** Modificaciones requieren Admin.
 
-### 1. Crear plantilla
+### 1. Listar plantillas
+**Endpoint:** `GET /api/plantillas`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+[
+  {
+    "id": 1,
+    "nombre": "Ropa",
+    "caracteristicas": [
+      {
+        "id": 1,
+        "nombre": "Talle",
+        "opciones": [{ "id": 1, "nombre": "S" }]
+      }
+    ]
+  }
+]
+```
+
+### 2. Obtener plantilla por ID
+**Endpoint:** `GET /api/plantillas/:id`
+
+**Respuestas:**
+✅ **200 OK** (Mismo formato que listar pero un objeto)
+
+### 3. Crear plantilla
 **Endpoint:** `POST /api/plantillas`
 
 **Body:**
@@ -585,10 +926,6 @@ Base URL: `/api/plantillas`
     {
       "nombre": "Talle",
       "opciones": [{ "nombre": "S" }, { "nombre": "M" }, { "nombre": "L" }]
-    },
-    {
-      "nombre": "Color",
-      "opciones": [{ "nombre": "Rojo" }, { "nombre": "Azul" }]
     }
   ]
 }
@@ -604,6 +941,121 @@ Base URL: `/api/plantillas`
 }
 ```
 
+### 4. Actualizar plantilla
+**Endpoint:** `PUT /api/plantillas/:id`
+
+**Respuestas:**
+✅ **200 OK** (Retorna plantilla actualizada)
+
+### 5. Eliminar plantilla
+**Endpoint:** `DELETE /api/plantillas/:id`
+
+**Respuestas:**
+✅ **204 No Content**
+
+---
+
+# 🏷️ Marcas
+
+Base URL: `/api/marcas`
+
+## Endpoints
+
+### 1. Listar marcas
+**Endpoint:** `GET /api/marcas`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+[
+  { "id": 1, "nombre": "Coca Cola" },
+  { "id": 2, "nombre": "Apple" }
+]
+```
+
+### 2. Obtener marca por ID
+**Endpoint:** `GET /api/marcas/:id`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{ "id": 1, "nombre": "Coca Cola" }
+```
+
+### 3. Crear marca
+**Endpoint:** `POST /api/marcas`
+
+**Body:**
+```json
+{ "nombre": "Samsung" }
+```
+
+**Respuestas:**
+✅ **201 Created**
+```json
+{ "id": 3, "nombre": "Samsung" }
+```
+
+---
+
+# 🗂️ Categorías
+
+Base URL: `/api/categorias`
+
+## Endpoints
+
+### 1. Listar categorías
+**Endpoint:** `GET /api/categorias`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+[
+  { "id": 1, "nombre": "Bebidas" },
+  { "id": 2, "nombre": "Electrónica" }
+]
+```
+
+### 2. Obtener categoría por ID
+**Endpoint:** `GET /api/categorias/:id`
+
+**Respuestas:**
+✅ **200 OK**
+```json
+{ "id": 1, "nombre": "Bebidas" }
+```
+
+### 3. Crear categoría
+**Endpoint:** `POST /api/categorias`
+
+**Body:**
+```json
+{ "nombre": "Hogar" }
+```
+
+**Respuestas:**
+✅ **201 Created**
+```json
+{ "id": 3, "nombre": "Hogar" }
+```
+
+---
+
+# 👑 Admin
+
+Base URL: `/api/admin`
+Endpoints exclusivos para administradores. Requieren rol `admin`.
+
+## Endpoints
+
+- `GET /api/admin/productos`: Obtener listado de productos admin-friendly
+- `GET /api/admin/productos/:id`: Obtener producto para admin
+- `POST /api/admin/productos`: Crear producto de forma delegada
+- `PUT /api/admin/productos/:id`: Actualizar producto
+- `DELETE /api/admin/productos/:id`: Eliminar producto
+- `POST /api/admin/paquetes`: Crear paquete
+- `POST /api/admin/paquetes/:id/productos`: Agregar productos a un paquete base de forma delegada
+
 ---
 
 # 💳 Pagos (MercadoPago)
@@ -612,5 +1064,9 @@ Base URL: `/api/pagos`
 
 ### 1. Webhook
 **Endpoint:** `POST /api/pagos/webhook`
-
 Se usa para recibir actualizaciones automáticas de MercadoPago sobre el estado del pago.
+
+### 2. Rutas de redirección
+- **Endpoint:** `GET /api/pagos/success` -> Redirige a `/mis-pedidos` en el frontend
+- **Endpoint:** `GET /api/pagos/failure` -> Redirige a `/mis-pedidos`
+- **Endpoint:** `GET /api/pagos/pending` -> Redirige a `/mis-pedidos`
