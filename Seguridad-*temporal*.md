@@ -1,5 +1,7 @@
 # Hardening de Seguridad
 
+Estos cambios fueron realizados en las branches `fix/claude-security` de frontend y backend. Se necesita testear que todo funcione correctamente previo al merge.
+
 ## Backend
 
 ### 1. Tokens JWT con expiración (`auth/jwt.ts`)
