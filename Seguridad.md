@@ -1,6 +1,6 @@
 # Hardening de Seguridad
 
-Estos cambios fueron realizados en las branches `fix/claude-security` de frontend y backend. Se necesita testear que todo funcione correctamente previo al merge.
+Estos cambios fueron realizados en las branches `fix/claude-security` de frontend y backend (mergeadas).
 
 ## Backend
 
