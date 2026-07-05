@@ -41,7 +41,4 @@ Registro de las mejoras de seguridad implementadas en el backend y el frontend.
 Explica la organización de las reglas locales de desarrollo en la carpeta `.agents/`.
 * **Estructura:** Uso del archivo global `AGENTS.md` y habilidades personalizadas en `.agents/skills/<habilidad>/SKILL.md`.
 
----
 
-## 🛠️ Cómo actualizar esta documentación
-Para mantener la wiki sincronizada, podés realizar tus cambios directamente en estos archivos locales y luego subirlos al repositorio de la wiki en GitHub, o viceversa.
